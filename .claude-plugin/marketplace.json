@@ -90,14 +90,17 @@
     },
     {
       "name": "ma-laws",
-      "version": "0.2.0",
+      "version": "0.4.0",
       "source": "./plugins/ma-laws",
-      "description": "Look up and search the Massachusetts General Laws using a verified local corpus downloaded on first use",
+      "description": "Look up and search the Massachusetts Constitution, General Laws, and Rules of Civil Procedure using a verified local corpus downloaded on first use",
       "category": "Legal",
       "tags": [
         "massachusetts",
+        "constitution",
         "general-laws",
         "statutes",
+        "civil-procedure",
+        "court-rules",
         "legal-research"
       ]
     },

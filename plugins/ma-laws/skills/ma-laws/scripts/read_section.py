@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Look up and search Massachusetts statutes and civil-procedure rules."""
+"""Look up and search Massachusetts statutes, constitution, and civil-procedure rules."""
 from __future__ import annotations
 
 import argparse
@@ -87,6 +87,54 @@ def is_rule_citation(value: str) -> bool:
     return bool(re.search(r"(?i)\brule\b|\br\.?\s*(?:civ(?:il)?\.?)\s*p\.?", value))
 
 
+def roman_to_int(value: str) -> int:
+    if value.isdigit():
+        return int(value)
+    values = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
+    total = previous = 0
+    try:
+        for character in reversed(value.upper()):
+            current = values[character]
+            total += -current if current < previous else current
+            previous = max(previous, current)
+    except KeyError:
+        raise SystemExit(f"Invalid Roman numeral in Massachusetts Constitution citation: {value!r}")
+    return total
+
+
+def is_constitution_citation(value: str) -> bool:
+    return bool(re.search(r"(?i)\bconst(?:itution)?\b|\bdeclaration\s+of\s+rights\b", value))
+
+
+def parse_constitution_citation(value: str) -> str:
+    normalized = re.sub(r"\s+", " ", value.strip())
+    if re.search(r"(?i)\b(?:pmbl|preamble)\.?$", normalized):
+        return "preamble"
+    match = re.search(r"(?i)\b(?:amend(?:ment)?s?\.?\s*)?(?:art(?:icle)?\.?)\s*([IVXLCDM]+|\d+)\s*$", normalized)
+    if match and re.search(r"(?i)\bamend", normalized):
+        return f"amendment-{roman_to_int(match.group(1))}"
+    match = re.search(r"(?i)\b(?:declaration\s+of\s+rights|pt\.?\s*(?:1|I|first))\s*[,;:]?\s*(?:art(?:icle)?\.?)\s*([IVXLCDM]+|\d+)\s*$", normalized)
+    if match:
+        return f"declaration-{roman_to_int(match.group(1))}"
+    match = re.search(r"(?i)\b(?:art(?:icle)?\.?)\s*([IVXLCDM]+|\d+)\s*$", normalized)
+    if match and not re.search(r"(?i)\bpt\.?\s*(?:2|II|second)\b", normalized):
+        return f"declaration-{roman_to_int(match.group(1))}"
+    match = re.search(
+        r"(?i)\bpt\.?\s*(?:2|II|second)\s*[,;:]?\s*(?:ch(?:apter)?\.?)\s*([IVXLCDM]+|\d+)"
+        r"(?:\s*[,;:]?\s*(?:§+|s(?:ec(?:tion)?)?\.?)\s*([IVXLCDM]+|\d+))?"
+        r"\s*[,;:]?\s*(?:art(?:icle)?\.?)\s*([IVXLCDM]+|\d+)\s*$", normalized)
+    if match:
+        chapter = roman_to_int(match.group(1))
+        section = roman_to_int(match.group(2)) if match.group(2) else None
+        article = roman_to_int(match.group(3))
+        return f"government-{chapter}-{section}-{article}" if section else f"government-{chapter}-{article}"
+    raise SystemExit(
+        f"Could not parse Massachusetts Constitution citation {value!r}; expected e.g. "
+        "'Mass. Const. pt. 1, art. 10', 'Mass. Const. pt. 2, ch. 1, § 1, art. 1', "
+        "or 'Mass. Const. amend. art. 97'."
+    )
+
+
 def corpus_root(argument: Path | None) -> Path:
     return argument if argument else ensure_corpus("ma-laws")
 
@@ -122,6 +170,24 @@ def ruleset_index(root: Path) -> tuple[Path, dict]:
     return path, load(path)
 
 
+def constitution_index(root: Path) -> tuple[Path, dict]:
+    master = load(root / "index.json")
+    summary = master.get("constitutions", {}).get("MAConst")
+    if not summary:
+        raise SystemExit("The installed Massachusetts corpus does not include the Constitution.")
+    path = root / summary["path"]
+    return path, load(path)
+
+
+def resolve_constitution(root: Path, citation: str):
+    key = parse_constitution_citation(citation)
+    index_path, index = constitution_index(root)
+    entry = index["provisions"].get(key)
+    if not entry:
+        raise SystemExit(f"Massachusetts constitutional provision {citation!r} not found.")
+    return entry, extract_file(index_path.parent / entry["path"], entry["anchor"])
+
+
 def resolve_rule(root: Path, citation: str):
     number = parse_rule_citation(citation)
     index_path, index = ruleset_index(root)
@@ -135,7 +201,11 @@ def resolve_rule(root: Path, citation: str):
 
 
 def resolve(root: Path, citation: str):
-    return resolve_rule(root, citation) if is_rule_citation(citation) else resolve_statute(root, citation)
+    if is_rule_citation(citation):
+        return resolve_rule(root, citation)
+    if is_constitution_citation(citation):
+        return resolve_constitution(root, citation)
+    return resolve_statute(root, citation)
 
 
 def list_chapters(root: Path):
@@ -160,6 +230,12 @@ def list_rules(root: Path):
         print(f"{entry['citation']} — {entry['title']} | {entry['sourceUrl']}")
 
 
+def list_constitution(root: Path):
+    _, index = constitution_index(root)
+    for entry in index["provisions"].values():
+        print(f"{entry['citation']} — {entry['title']} | {entry['sourceUrl']}")
+
+
 def search(root: Path, query: str, limit: int, titles_only: bool):
     if limit < 1:
         raise SystemExit("--limit must be positive")
@@ -176,6 +252,24 @@ def search(root: Path, query: str, limit: int, titles_only: bool):
             texts = parser.results
         for entry in index["sections"].values():
             text = texts.get(entry["anchor"], "")
+            haystack = entry["title"] if titles_only else entry["title"] + "\n" + text
+            position = haystack.casefold().find(needle)
+            if position < 0:
+                continue
+            print(f"{entry['citation']} — {entry['title']} | {entry['sourceUrl']}")
+            if not titles_only:
+                snippet = re.sub(r"\s+", " ", haystack[max(0, position - 70):position + len(query) + 100])
+                print(f"  …{snippet}…")
+            found += 1
+            if found >= limit:
+                return 0
+
+    constitution = master.get("constitutions", {}).get("MAConst")
+    if constitution:
+        index_path = root / constitution["path"]
+        index = load(index_path)
+        for entry in index["provisions"].values():
+            text = "" if titles_only else extract_file(index_path.parent / entry["path"], entry["anchor"])
             haystack = entry["title"] if titles_only else entry["title"] + "\n" + text
             position = haystack.casefold().find(needle)
             if position < 0:
@@ -224,6 +318,7 @@ def main():
     parser.add_argument("--list-chapters", action="store_true")
     parser.add_argument("--list-chapter")
     parser.add_argument("--list-rules", action="store_true")
+    parser.add_argument("--list-constitution", action="store_true")
     args = parser.parse_args()
     root = corpus_root(args.root)
     if args.list_chapters:
@@ -232,6 +327,8 @@ def main():
         return list_sections(root, args.list_chapter)
     if args.list_rules:
         return list_rules(root)
+    if args.list_constitution:
+        return list_constitution(root)
     if args.search:
         return search(root, args.search, args.limit, args.titles_only)
     if not args.citations:
