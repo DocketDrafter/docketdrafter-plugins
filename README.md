@@ -10,14 +10,25 @@
   Free, open-source tools for researching statutes, court rules, cases, and dockets in Claude
 </p>
 
-## Choose what you need
+## Installation
 
-| If you want to research… | Install… | API key required? |
-|---|---|---|
-| Cases, opinions, and RECAP dockets | CourtListener by DocketDrafter | Yes—a free CourtListener key |
-| Statutes and court rules | One or more DocketDrafter marketplace plugins | No |
+Choose the Claude environment where you want to use the tools:
 
-You can install either option or both. They work independently.
+- **[Install everything in Claude Code](docs/claude-code.md)**
+- **Claude Desktop or Cowork:** follow the instructions below
+
+The tools use two different installation methods:
+
+| Research source | Tool type | Claude Code | Claude Desktop or Cowork | API key? |
+|---|---|---|---|---|
+| Cases, opinions, and RECAP dockets | CourtListener MCP server | Register with `claude mcp add` | Install the `.mcpb` extension | Yes—a free CourtListener key |
+| Statutes and court rules | Legal-source skills | Install from the plugin marketplace | Install from the plugin marketplace | No |
+
+You can install either category or both. **CourtListener is not a marketplace plugin, and the legal-source skills are not MCP servers.** If you ask Claude Code to “install everything,” it must complete both installation methods described in the [Claude Code instructions](docs/claude-code.md).
+
+## Claude Desktop or Cowork
+
+The instructions below are for Claude Desktop and Cowork. Claude Code users should instead follow the complete [Claude Code installation guide](docs/claude-code.md); do not install or unpack the `.mcpb` for Claude Code.
 
 ## Cases and dockets: CourtListener
 
@@ -90,6 +101,7 @@ the plugin uses the copy installed in that environment.
 | **Indiana Laws** | State code and Constitution |
 | **Illinois Laws** | Compiled statutes and Illinois Supreme Court Rules |
 | **Ohio Laws** | Revised Code and Constitution |
+| **Massachusetts Laws** | General Laws, Constitution, and Rules of Civil Procedure |
 | **Federal Court Rules** | Federal rules and selected district local and ECF rules |
 
 See [Corpus coverage and currency](docs/corpus-coverage.md) for sources, dates, omissions, and
@@ -123,7 +135,7 @@ requirements, and deadlines against an official source.
 
 ## Developer and coverage documentation
 
-- [Claude Code installation](docs/claude-code.md)
+- [Install everything in Claude Code](docs/claude-code.md)
 - [Corpus coverage and currency](docs/corpus-coverage.md)
 - [Technical architecture and development](docs/technical-architecture.md)
 - [Version-controlled corpus data and builders](https://github.com/DocketDrafter/docketdrafter-plugin-content)
