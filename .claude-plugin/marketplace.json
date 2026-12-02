@@ -118,6 +118,17 @@
         "local-rules",
         "legal-research"
       ]
+    },
+    {
+      "name": "docketdrafter",
+      "source": "./plugins/docketdrafter",
+      "description": "DocketDrafter for Claude: your firm's drafting workspace, and, if you ask for it, a private record of the work behind each filing.",
+      "category": "Legal",
+      "tags": [
+        "drafting",
+        "legal-documents",
+        "work-record"
+      ]
     }
   ]
 }
