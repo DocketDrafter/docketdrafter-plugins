@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "DocketDrafter": {
+      "type": "http",
+      "url": "https://api.docketdrafter.com/mcp"
+    }
+  }
+}

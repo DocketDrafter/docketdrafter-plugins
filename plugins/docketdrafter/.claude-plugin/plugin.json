@@ -1,0 +1,8 @@
+{
+  "name": "docketdrafter",
+  "version": "0.1.0",
+  "description": "DocketDrafter for Claude: your firm's drafting workspace, and, if you ask for it, a private record of the work behind each filing.",
+  "author": { "name": "DocketDrafter", "url": "https://docketdrafter.com" },
+  "homepage": "https://docketdrafter.com",
+  "license": "UNLICENSED"
+}
